@@ -9,7 +9,7 @@ import "writer.ab"
 class XmlFileSource(val filePath: Path, val descriptor: int, val expected: int, var seen: int = 0, var problem: string = "", var open: bool = true) : XmlSource {
     // The system's read gives "" for an end and for a failure alike, so an end
     // before the file's size counts as the failure.
-    fun read(maximum: int): string {
+    trusted fun read(maximum: int): string {
         if (!open) return ""
         val piece = LinuxFileDescriptor(descriptor).read(maximum)
         seen = seen + piece.size
@@ -19,7 +19,7 @@ class XmlFileSource(val filePath: Path, val descriptor: int, val expected: int, 
 
     fun failure(): string = problem
 
-    fun close(): bool {
+    trusted fun close(): bool {
         if (!open) return true
         open = false
         LinuxFileDescriptor(descriptor).close() == 0
@@ -39,9 +39,9 @@ fun xmlFileSource(filePath: Path): XmlFileSource {
 // Keeps the file open between writes, and replaces what was there. Written bytes
 // aren't removed on failure: the caller decides what a partial file means.
 class XmlFileSink(val descriptor: int, var open: bool = true) : XmlSink {
-    fun write(bytes: string): bool = open && linuxWriteAll(descriptor, bytes)
+    trusted fun write(bytes: string): bool = open && linuxWriteAll(descriptor, bytes)
 
-    fun close(): bool {
+    trusted fun close(): bool {
         if (!open) return descriptor >= 0
         open = false
         LinuxFileDescriptor(descriptor).close() == 0
