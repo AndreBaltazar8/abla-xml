@@ -5,13 +5,15 @@ import "abla/fs"
 import "abla/sys/linux"
 import "encoding.ab"
 import "writer.ab"
+import "write_all.ab"
 
-class XmlFileSource(val filePath: Path, val descriptor: int, val expected: int, var seen: int = 0, var problem: string = "", var open: bool = true) : XmlSource {
+class XmlFileSource(val filePath: Path, var file: LinuxFileDescriptor?, val expected: int, var seen: int = 0, var problem: string = "") : XmlSource {
     // The system's read gives "" for an end and for a failure alike, so an end
     // before the file's size counts as the failure.
-    trusted fun read(maximum: int): string {
-        if (!open) return ""
-        val piece = LinuxFileDescriptor(descriptor).read(maximum)
+    fun read(maximum: int): string {
+        if (file == null && problem == "") problem = "reading ${filePath.text} after close"
+        val input = file ?? return ""
+        val piece = input.read(maximum)
         seen = seen + piece.size
         if (piece.size == 0 && seen < expected) problem = "reading ${filePath.text} failed after $seen of $expected bytes"
         piece
@@ -19,10 +21,10 @@ class XmlFileSource(val filePath: Path, val descriptor: int, val expected: int, 
 
     fun failure(): string = problem
 
-    trusted fun close(): bool {
-        if (!open) return true
-        open = false
-        LinuxFileDescriptor(descriptor).close() == 0
+    fun close(): bool {
+        val input = file ?? return true
+        file = null
+        input.close() == 0
     }
 }
 
@@ -30,21 +32,25 @@ class XmlFileSource(val filePath: Path, val descriptor: int, val expected: int, 
 // reader's error source_failed.
 fun xmlFileSource(filePath: Path): XmlFileSource {
     val info = filePath.info()
-    if (info.isDirectory()) return XmlFileSource(filePath, -1, 0, 0, "${filePath.text} is a directory", false)
+    if (info.isDirectory()) return XmlFileSource(filePath, null, 0, 0, "${filePath.text} is a directory")
     val file = linuxOpen(filePath.text)
-    if (file.descriptor < 0) return XmlFileSource(filePath, -1, 0, 0, "can't open ${filePath.text}: error ${-file.descriptor}", false)
-    XmlFileSource(filePath, file.descriptor, info.size)
+    if (file.descriptor < 0) return XmlFileSource(filePath, null, 0, 0, "can't open ${filePath.text}: error ${-file.descriptor}")
+    XmlFileSource(filePath, file, info.size)
 }
 
 // Keeps the file open between writes, and replaces what was there. Written bytes
 // aren't removed on failure: the caller decides what a partial file means.
-class XmlFileSink(val descriptor: int, var open: bool = true) : XmlSink {
-    trusted fun write(bytes: string): bool = open && linuxWriteAll(descriptor, bytes)
+class XmlFileSink(var file: LinuxFileDescriptor?, var closedOk: bool = false) : XmlSink {
+    fun write(bytes: string): bool {
+        val output = file ?? return false
+        xmlWriteAll(bytes) { rest -> output.write(rest) }
+    }
 
-    trusted fun close(): bool {
-        if (!open) return descriptor >= 0
-        open = false
-        LinuxFileDescriptor(descriptor).close() == 0
+    fun close(): bool {
+        val output = file ?? return closedOk
+        file = null
+        closedOk = output.close() == 0
+        closedOk
     }
 }
 
@@ -54,5 +60,5 @@ fun xmlFileSink(filePath: Path): XmlFileSink {
     filePath.createParentDirectories()
     // O_WRONLY | O_CREAT | O_TRUNC.
     val file = linuxOpen(filePath.text, 577, 438)
-    XmlFileSink(file.descriptor, file.descriptor >= 0)
+    XmlFileSink(if (file.descriptor < 0) null else file)
 }

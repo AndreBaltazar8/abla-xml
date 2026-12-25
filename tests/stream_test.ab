@@ -11,6 +11,7 @@ import "abla/test"
 import "abla/text"
 import "../src/writer.ab"
 import "../src/file.ab"
+import "../src/write_all.ab"
 import "../src/reader.ab"
 import "../src/parse.ab"
 import "../src/tree.ab"
@@ -172,6 +173,26 @@ fun main: int {
     // A file sink and source.
     val base = "build"
     val file = Path("$base/stream-test-file.xml")
+    val pieces = byteBuffer()
+    expect(xmlWriteAll("aéz") { rest ->
+        pieces.appendText(rest.slice(0, 1))
+        1
+    }, "complete short writes")
+    expectEqual(pieces.toText(), "aéz", "resume at the next byte")
+    expect(!xmlWriteAll("abc") { rest -> if (rest.size == 3) 1 else -5 }, "error after a partial write")
+    expect(!xmlWriteAll("abc") { rest -> 0 }, "no progress is a failure")
+    expect(xmlWriteAll("") { rest -> -5 }, "empty write needs no system call")
+
+    val sinkFile = xmlFileSink(file)
+    expect(sinkFile.write("abc"), "write before close")
+    expect(sinkFile.close(), "close sink")
+    val sourceFile = xmlFileSource(file)
+    expect(sinkFile.close(), "second close leaves the next descriptor alone")
+    expect(!sinkFile.write("more"), "closed sink refuses writes")
+    expectEqual(sourceFile.read(1), "a", "new descriptor still open")
+    expect(sourceFile.close() && sourceFile.close(), "close source twice")
+    expectEqual(sourceFile.read(1), "", "closed source refuses reads")
+    expect(sourceFile.failure() != "", "closed source reports a failure")
     val fileWriter = xmlStreamWriter(xmlFileSink(file))
     fileWriter.startElement("r")
     fileWriter.element("c", "é")

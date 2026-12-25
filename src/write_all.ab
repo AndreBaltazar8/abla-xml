@@ -1,0 +1,12 @@
+// A write can end anywhere, even in the middle of a character. Retry only
+// the unwritten bytes, and never retry a failure or a stalled write.
+fun xmlWriteAll(bytes: string, var writeSome: FnMut(string) -> int): bool {
+    var offset = 0
+    while (offset < bytes.size) {
+        val rest = if (offset == 0) bytes else bytes.slice(offset, bytes.size)
+        val count = writeSome(rest)
+        if (count <= 0 || count > rest.size) return false
+        offset = offset + count
+    }
+    true
+}
