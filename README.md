@@ -69,6 +69,8 @@ prefixes, reserved namespaces, misplaced calls and unbalanced elements are all e
 
 ### Writing as you go
 
+Add `import "abla/fs"` for `path` in the file writer and reader examples.
+
 `xmlStreamWriter(sink, options)` is the same writer, with the same calls, errors and bytes,
 that gives its encoded output to `sink` instead of keeping it. It holds about
 `XmlWriterOptions.flushBytes` (64 KiB) of output and what the open elements need.
