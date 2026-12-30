@@ -88,9 +88,13 @@ class XmlWriter(
             fail("invalid_standalone", "standalone must be yes or no")
             return
         }
-        out.appendText("<?xml version=\"1.0\" encoding=\"$encodingName\"")
-        if (standalone.size > 0) out.appendText(" standalone=\"$standalone\"")
-        out.appendText("?>\n")
+        out.appendText("<?xml version=\"1.0\" encoding=\"")
+        out.appendText(encodingName)
+        if (standalone.size > 0) {
+            out.appendText("\" standalone=\"")
+            out.appendText(standalone)
+        }
+        out.appendText("\"?>\n")
         written = true
         return
     }
@@ -481,7 +485,16 @@ class XmlWriter(
                     if (byte >= 0) {
                         out.appendByteValue(byte)
                     } else {
-                        out.appendText("&#x${xmlHex(cp)};")
+                        out.appendText("&#x")
+                        // A Unicode scalar has at most six hexadecimal digits.
+                        val digits = "0123456789ABCDEF"
+                        var shift = 20
+                        while (shift > 0 && (cp >> shift) == 0) shift = shift - 4
+                        while (shift >= 0) {
+                            out.appendByteValue(digits[(cp >> shift) & 15])
+                            shift = shift - 4
+                        }
+                        out.appendByteValue(59)
                     }
                     i = i + xmlUtf8Size(b)
                     run = i

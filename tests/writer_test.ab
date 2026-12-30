@@ -74,6 +74,14 @@ fun main: int {
     ascii.text("é")
     ascii.endElement()
     expectEqual(ascii.finish().text, "<a>&#xE9;</a>", "ascii reference")
+    val refs = xmlWriter(XmlWriterOptions(encoding = "US-ASCII"))
+    refs.declaration("no")
+    refs.startElement("x")
+    refs.text("é€世😀𐀀")
+    refs.endElement()
+    expectEqual(refs.finish().text,
+        "<?xml version=\"1.0\" encoding=\"US-ASCII\" standalone=\"no\"?>\n<x>&#xE9;&#x20AC;&#x4E16;&#x1F600;&#x10000;</x>",
+        "declaration and consecutive numeric references")
     val latin = xmlWriter(XmlWriterOptions(encoding = "ISO-8859-1"))
     latin.startElement("a")
     latin.text("é€")
