@@ -98,7 +98,37 @@ fun errorOf(var reader: XmlReader): string {
 
 val big = XmlOptions(maxBytes = 1099511627776, maxNodes = 1099511627776)
 
+// A source can invoke another parser while the outer reader has open elements.
+class NestedSource(var part: int = 0) : XmlSource {
+    fun read(maximum: int): string {
+        val inner = xmlReader("<a xmlns:p='inner' p:x='inside'/>").next()
+        expectEqual(inner.attributes[1].namespaceUri, "inner", "independent namespace")
+        part = part + 1
+        if (part == 1) "<a xmlns:p='outer' p:x='first'>"
+        else if (part == 2) "<a p:x='second'/><a/></a>"
+        else ""
+    }
+}
+
+fun independentAttributes(): void {
+    val r = xmlChunkedReader(NestedSource(), XmlOptions(chunkBytes = 31))
+    val first = r.next()
+    val second = r.next()
+    expectEqual(r.next().kind, xmlEventEnd, "self-closing child")
+    val empty = r.next()
+    expectEqual(empty.attributes.size, 0, "no attributes carried from a sibling")
+    expectEqual(errorOf(r), "", "nested parsing succeeds")
+    expectEqual(first.attributes.size, 2, "parent keeps both attributes")
+    expectEqual(first.attributes[1].value, "first", "parent value survives close")
+    expectEqual(second.attributes[0].value, "second", "child value survives close")
+    expectEqual(second.attributes[0].namespaceUri, "outer", "inherited namespace")
+    agree("<!DOCTYPE a [<!ATTLIST a x CDATA 'default'>]><a x='first'><a/><a y='two'/></a>",
+        "default consumes the last available attribute", XmlOptions(allowDtd = true, maxAttributes = 1))
+    return
+}
+
 fun main: int {
+    independentAttributes()
     // The writer: the same bytes, however often it flushes.
     var seed = 1
     while (seed <= 2000) {

@@ -124,6 +124,12 @@ private val COMMA = 44
 private val CR = 13
 private val LF = 10
 
+// Each reader reuses its own scratch arrays. Only the event attributes are
+// exposed by an event. The source supplies a whole tag before we parse it.
+private var XmlReader.tagNames: array<string>? = null
+private var XmlReader.tagValues: array<string>? = null
+private val XmlReader.tagExpanded: array<string> = []
+
 class XmlReader(
     val options: XmlOptions,
     var src: string,
@@ -1034,8 +1040,15 @@ class XmlReader(
         }
         val name = readName()
         if (name.size == 0) return null
-        val names: array<string> = []
-        val values: array<string> = []
+        val names = tagNames ?? array<string>()
+        val values = tagValues ?? array<string>()
+        defer {
+            if (names.size > 0) names.truncate(0)
+            if (values.size > 0) values.truncate(0)
+            if (tagExpanded.size > 0) tagExpanded.truncate(0)
+            tagValues = values
+            tagNames = names
+        }
         var selfClosed = false
         while (true) {
             val spaced = skipSpace()
@@ -1130,7 +1143,6 @@ class XmlReader(
             }
             namespaceUri = lookupPrefix(prefix)
         }
-        val expanded: array<string> = []
         var i = 0
         while (i < names.size) {
             val attribute = names[i]
@@ -1151,14 +1163,14 @@ class XmlReader(
                     }
                     uri = lookupPrefix(attributePrefix)
                 }
-                expanded.append("{$uri}$local")
+                if (names.size > 1) tagExpanded.append("{$uri}$local")
                 attributes.append(XmlAttribute(attribute, attributePrefix, local, uri, values[i], i < specified))
             } else {
                 attributes.append(XmlAttribute(attribute, "", attribute, "", values[i], i < specified))
             }
             i = i + 1
         }
-        if (options.namespaces && xmlHasDuplicate(expanded)) {
+        if (options.namespaces && xmlHasDuplicate(tagExpanded)) {
             fail("duplicate_attribute", "two attributes on $name have one expanded name")
             return null
         }
