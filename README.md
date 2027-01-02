@@ -4,6 +4,19 @@ XML for Abla: a deterministic writer, a bounded, safe parser and an XML Schema v
 beyond the standard library, and which read or write nothing but what they are given. It implements XML 1.0 (Fifth Edition) and
 Namespaces in XML 1.0, as a non-validating processor, and XML Schema 1.1 validation in part ([below](#xml-schema)).
 
+## Start
+
+With [Abla](https://abla.dev) installed, make a project and add the package:
+
+```sh
+ablac new my-app
+cd my-app
+ablac package add AndreBaltazar8/abla-xml
+```
+
+Replace `src/main.ab` with this program, which writes a document and reads it back, and start it
+with `ablac run`:
+
 ```abla
 import github("AndreBaltazar8/abla-xml")
 import "abla/io"
@@ -368,8 +381,8 @@ What the numbers mean:
 - `make differential`: prints where this parser and xmllint disagree on fuzz inputs. Not
   a pass/fail check.
 
-Run them with `nix-shell ../ablac/shell.nix --run 'make all'`, adding `libxml2` and
-for `written`.
+Run them with `nix-shell ../ablac/shell.nix --run 'make all'`. `written` also
+needs `xmllint` (libxml2) on the PATH.
 
 ## Not here
 
