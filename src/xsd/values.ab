@@ -81,8 +81,6 @@ fun xsdCodePoints(text: string): int {
 // `fraction`. Zero is positive, with both empty.
 class XsdDecimal(val ok: bool, val negative: bool, val whole: string, val fraction: string)
 
-private fun xsdIsDigit(c: int): bool = c >= 48 && c <= 57
-
 // xs:decimal's lexical form: an optional sign, digits, and an optional point with digits on
 // at least one side. `integerOnly` refuses the point, as xs:integer does.
 fun xsdDecimalParse(text: string, integerOnly: bool = false): XsdDecimal {
@@ -93,7 +91,7 @@ fun xsdDecimalParse(text: string, integerOnly: bool = false): XsdDecimal {
         i = 1
     }
     val wholeStart = i
-    while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+    while (i < text.size && asciiIsDigit(text[i])) i = i + 1
     val wholeEnd = i
     var fractionStart = i
     var fractionEnd = i
@@ -101,7 +99,7 @@ fun xsdDecimalParse(text: string, integerOnly: bool = false): XsdDecimal {
         if (integerOnly) return XsdDecimal(false, false, "", "")
         i = i + 1
         fractionStart = i
-        while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+        while (i < text.size && asciiIsDigit(text[i])) i = i + 1
         fractionEnd = i
     }
     if (i != text.size || (wholeEnd == wholeStart && fractionEnd == fractionStart)) return XsdDecimal(false, false, "", "")
@@ -152,7 +150,7 @@ private fun xsdDigitsAt(text: string, start: int, count: int): int {
     var value = 0
     var i = start
     while (i < start + count) {
-        if (!xsdIsDigit(text[i])) return -1
+        if (!asciiIsDigit(text[i])) return -1
         value = value * 10 + (text[i] - 48)
         i = i + 1
     }
@@ -190,7 +188,7 @@ private fun xsdYear(text: string): XsdYearAt {
         i = 1
     }
     val start = i
-    while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+    while (i < text.size && asciiIsDigit(text[i])) i = i + 1
     val digits = i - start
     if (digits < 4 || (digits > 4 && text[start] == 48) || digits > 9) return XsdYearAt(0, -1)
     val year = xsdDigitsAt(text, start, digits)
@@ -229,7 +227,7 @@ private fun xsdClock(text: string, at: int): XsdClockAt {
     if (i < text.size && text[i] == 46) {
         val start = i + 1
         i = start
-        while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+        while (i < text.size && asciiIsDigit(text[i])) i = i + 1
         if (i == start) return bad
         var end = i
         while (end > start && text[end - 1] == 48) end = end - 1
@@ -313,7 +311,7 @@ fun xsdIsBoolean(text: string): bool = text == "true" || text == "false" || text
 
 fun xsdBooleanValue(text: string): bool = text == "true" || text == "1"
 
-private fun xsdIsHex(c: int): bool = xsdIsDigit(c) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
+private fun xsdIsHex(c: int): bool = asciiIsDigit(c) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
 
 fun xsdIsHexBinary(text: string): bool {
     if (text.size % 2 != 0) return false
@@ -321,7 +319,7 @@ fun xsdIsHexBinary(text: string): bool {
     true
 }
 
-private fun xsdBase64Char(c: int): bool = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || xsdIsDigit(c) || c == 43 || c == 47
+private fun xsdBase64Char(c: int): bool = asciiIsLetter(c) || asciiIsDigit(c) || c == 43 || c == 47
 
 // The octets a base64Binary value holds, or -1 when it isn't one. Spaces between
 // characters are allowed, as XSD's grammar allows them singly.
@@ -354,17 +352,17 @@ fun xsdIsFloatLexical(text: string): bool {
     var i = 0
     if (text.size > 0 && (text[0] == 43 || text[0] == 45)) i = 1
     var digits = 0
-    while (i < text.size && xsdIsDigit(text[i])) { i = i + 1; digits = digits + 1 }
+    while (i < text.size && asciiIsDigit(text[i])) { i = i + 1; digits = digits + 1 }
     if (i < text.size && text[i] == 46) {
         i = i + 1
-        while (i < text.size && xsdIsDigit(text[i])) { i = i + 1; digits = digits + 1 }
+        while (i < text.size && asciiIsDigit(text[i])) { i = i + 1; digits = digits + 1 }
     }
     if (digits == 0) return false
     if (i < text.size && (text[i] == 69 || text[i] == 101)) {
         i = i + 1
         if (i < text.size && (text[i] == 43 || text[i] == 45)) i = i + 1
         val start = i
-        while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+        while (i < text.size && asciiIsDigit(text[i])) i = i + 1
         if (i == start) return false
     }
     i == text.size
@@ -391,14 +389,14 @@ fun xsdIsDuration(text: string): bool {
             continue
         }
         val start = i
-        while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+        while (i < text.size && asciiIsDigit(text[i])) i = i + 1
         if (i == start) return false
         var designator = if (i < text.size) text[i] else 0
         if (designator == 46) {
             if (!inTime) return false
             i = i + 1
             val fractionStart = i
-            while (i < text.size && xsdIsDigit(text[i])) i = i + 1
+            while (i < text.size && asciiIsDigit(text[i])) i = i + 1
             if (i == fractionStart || i >= text.size || text[i] != 83) return false
             designator = 83
         }
@@ -496,6 +494,6 @@ fun xsdValueKey(primitive: int, text: string): string {
 // The value of a string of at most 18 decimal digits.
 fun xsdDigitsValue(digits: string): int {
     var value = 0
-    for (c in digits) if (c >= 48 && c <= 57) value = value * 10 + (c - 48)
+    for (c in digits) if (asciiIsDigit(c)) value = value * 10 + (c - 48)
     value
 }

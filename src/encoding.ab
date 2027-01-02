@@ -28,12 +28,11 @@ fun xmlEncodingFromName(name: string): int {
 fun xmlEncodingNameValid(name: string): bool {
     if (name.size == 0) return false
     val first = name[0]
-    if (!((first >= 97 && first <= 122) || (first >= 65 && first <= 90))) return false
+    if (!asciiIsLetter(first)) return false
     var i = 1
     while (i < name.size) {
         val b = name[i]
-        if (!((b >= 97 && b <= 122) || (b >= 65 && b <= 90) || (b >= 48 && b <= 57) ||
-            b == 46 || b == 95 || b == 45)) return false
+        if (!(asciiIsAlphanumeric(b) || b == 46 || b == 95 || b == 45)) return false
         i = i + 1
     }
     true

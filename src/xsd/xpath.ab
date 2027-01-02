@@ -97,8 +97,7 @@ class XsdPrefixes(val prefixes: array<string>, val uris: array<string>) {
 class XsdToken(val kind: int, val text: string, val at: int)
 
 private fun xsdXpathNameChar(c: int, first: bool): bool =
-    (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95 || c >= 128 ||
-    (!first && ((c >= 48 && c <= 57) || c == 45 || c == 46))
+    asciiIsLetter(c) || c == 95 || c >= 128 || (!first && (asciiIsDigit(c) || c == 45 || c == 46))
 
 fun xsdXpathTokens(text: string): array<XsdToken> {
     val tokens: array<XsdToken> = []
@@ -121,8 +120,8 @@ fun xsdXpathTokens(text: string): array<XsdToken> {
             i = parts.at
             continue
         }
-        if ((c >= 48 && c <= 57) || (c == 46 && i + 1 < text.size && text[i + 1] >= 48 && text[i + 1] <= 57)) {
-            while (i < text.size && ((text[i] >= 48 && text[i] <= 57) || text[i] == 46)) i = i + 1
+        if (asciiIsDigit(c) || (c == 46 && i + 1 < text.size && asciiIsDigit(text[i + 1]))) {
+            while (i < text.size && (asciiIsDigit(text[i]) || text[i] == 46)) i = i + 1
             if (i < text.size && (text[i] == 101 || text[i] == 69)) {
                 tokens.append(XsdToken(-1, "a double literal", start))
                 return tokens

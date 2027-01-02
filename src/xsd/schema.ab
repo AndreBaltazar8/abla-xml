@@ -2,6 +2,7 @@
 // One document, read from bytes given: xs:include, xs:import and the rest that would read
 // another are refused, as is every construct the validator doesn't implement. A schema
 // that loads is validated in full; one that uses something unsupported doesn't load.
+import "abla/array"
 import "abla/text"
 import "../chars.ab"
 import "../reader.ab"
@@ -64,8 +65,7 @@ class XsdWildcard(val variety: int, val namespaces: array<string>, val processin
 
 fun xsdWildcardAllows(wildcard: XsdWildcard, namespace: string): bool {
     if (wildcard.variety == 0) return true
-    var listed = false
-    for (name in wildcard.namespaces) if (name == namespace) listed = true
+    val listed = wildcard.namespaces.contains(namespace)
     if (wildcard.variety == 1) listed else !listed
 }
 
@@ -197,8 +197,8 @@ class XsdLoader(
     fun scopeOf(parent: XsdScope, node: XmlElement): XsdScope {
         val prefixes: array<string> = []
         val uris: array<string> = []
-        for (p in parent.prefixes) prefixes.append(p)
-        for (u in parent.uris) uris.append(u)
+        prefixes.appendAll(parent.prefixes)
+        uris.appendAll(parent.uris)
         for (a in node.attributes) {
             if (a.namespaceUri == xmlNamespaceXmlns) {
                 prefixes.append(if (a.prefix == "") "" else a.localName)
@@ -273,8 +273,7 @@ class XsdLoader(
                 continue
             }
             if (a.namespaceUri != "") continue
-            var known = false
-            for (name in allowed) if (name == a.localName) known = true
+            val known = allowed.contains(a.localName)
             if (!known) unsupported(node, "the attribute ${a.localName} on xs:${node.localName}")
         }
         return
@@ -319,9 +318,9 @@ class XsdLoader(
     fun derived(base: int, name: string, namespace: string): XsdSimpleType {
         val b = schema.simpleTypes[base]
         val patterns: array<array<int>> = []
-        for (p in b.patterns) patterns.append(p)
+        patterns.appendAll(b.patterns)
         val enumerations: array<array<string>> = []
-        for (e in b.enumerations) enumerations.append(e)
+        enumerations.appendAll(b.enumerations)
         XsdSimpleType(name, namespace, b.primitive, b.integerOnly, b.whitespace, patterns, enumerations,
             b.length, b.minLength, b.maxLength, b.minInclusive, b.maxInclusive, b.minExclusive, b.maxExclusive,
             b.totalDigits, b.fractionDigits, b.zoneRequired)

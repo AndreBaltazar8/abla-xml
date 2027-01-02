@@ -4,6 +4,7 @@
 //
 // The suite's own catalogs are read with this parser. Which tests apply, and what
 // passing means, is written down in README.md under Conformance.
+import "abla/array"
 import "../src/xml.ab"
 import "abla/fs"
 import "abla/io"
@@ -64,10 +65,7 @@ fun inScope(test: XmlElement): bool {
 }
 
 fun array<string>.indexOfWord(word: string): bool {
-    for (candidate in this) {
-        if (candidate == word) return true
-    }
-    false
+    this.contains(word)
 }
 
 // Canonical XML as the suite's OUTPUT files have it (James Clark's form).

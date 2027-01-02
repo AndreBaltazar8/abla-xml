@@ -1,5 +1,6 @@
 // Random documents written through XmlWriter, each with a description of what it
 // should mean that comes from the generator and not from any parser.
+import "abla/array"
 import "../../src/xml.ab"
 import "abla/bytes"
 import "abla/text"
@@ -100,10 +101,7 @@ class Generated(
         while (count > 0) {
             val prefix = ["", "p", "q", "ns1"][random.below(4)]
             val uri = ["urn:a", "urn:b", "http://example.com/?a=1&b=2"][random.below(3)]
-            var known = false
-            for (candidate in declarations) {
-                if (candidate == prefix) known = true
-            }
+            val known = declarations.contains(prefix)
             if (!known) {
                 declarations.append(prefix)
                 declaredUris.append(uri)
@@ -135,10 +133,7 @@ class Generated(
             val attributeLocal = name()
             val attributeName = if (attributePrefix.size > 0) "$attributePrefix:$attributeLocal" else attributeLocal
             val key = "{${if (attributePrefix.size > 0) uriOf(attributePrefix) else ""}}$attributeLocal"
-            var known = false
-            for (candidate in keys) {
-                if (candidate == key) known = true
-            }
+            val known = keys.contains(key)
             if (!known) {
                 val attributeValue = value(false)
                 writer.attribute(attributeName, attributeValue)
